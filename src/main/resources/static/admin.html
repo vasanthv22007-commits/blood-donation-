@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LifeLink Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css"></head>
+<body>
+<nav><div class="wrap"><a class="logo" href="index.html"><i><b>+</b></i>LifeLink Admin</a><div><a class="btn sm ghost" href="index.html">Home</a> <button class="btn sm gray" id="logout" style="display:none">Logout</button></div></div></nav>
+<div class="wrap">
+<div class="panel login" id="loginBox"><h2>🔐 Admin Login</h2>
+<form class="f" id="loginForm" style="grid-template-columns:1fr"><input name="username" placeholder="Username" required><input name="password" type="password" placeholder="Password" required><button class="btn">Sign in</button></form></div>
+<div id="dash" style="display:none;padding:28px 0">
+<div class="kpis" id="kpis"></div>
+<div class="grid2" style="margin-bottom:24px"><div class="panel"><h3>Donors by blood group</h3><div class="bars" id="bars"></div></div>
+<div class="panel"><h3>Quick guide</h3><p class="sub">Use <b>Find donors</b> on a request to see eligible matches, then <b>Mark donated</b>. The request is auto-fulfilled when enough units are collected.</p></div></div>
+<div class="panel" style="margin-bottom:24px"><h3 style="margin-bottom:12px">Blood requests</h3><div class="scroll"><table id="reqs"></table></div></div>
+<div class="panel"><div class="row"><h3>Donors</h3><input id="q" placeholder="Filter by name, city, group…" style="max-width:260px"></div><div class="scroll"><table id="donors"></table></div></div>
+</div></div>
+<div class="modal" id="modal"><div class="panel"><div class="row"><h3 id="mTitle"></h3><button class="btn sm gray" onclick="modal.classList.remove('show')">Close</button></div><div id="mBody"></div></div></div>
+<div id="toasts"></div>
+<script>
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let T = sessionStorage.getItem("tok"), DONORS = [];
+const toast = (m, ok = true) => { const t = document.createElement("div"); t.className = "toast " + (ok ? "ok" : "err"); t.textContent = m; $("#toasts").append(t); setTimeout(() => t.remove(), 3500); };
+async function api(url, method = "GET", body) {
+  const r = await fetch(url, { method, headers: { "Content-Type": "application/json", ...(T ? { Authorization: "Bearer " + T } : {}) }, body: body && JSON.stringify(body) });
+  if (r.status === 401 || r.status === 403) { if (T) logout(); return null; }
+  return r.ok ? r.json().catch(() => ({})) : null;
+}
+function logout() { T = null; sessionStorage.removeItem("tok"); $("#dash").style.display = "none"; $("#loginBox").style.display = ""; $("#logout").style.display = "none"; }
+$("#logout").onclick = logout;
+$("#loginForm").onsubmit = async e => {
+  e.preventDefault();
+  const r = await fetch("/api/admin/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
+  if (!r.ok) return toast("Invalid credentials", false);
+  T = (await r.json()).token; sessionStorage.setItem("tok", T); load();
+};
+async function load() {
+  const st = await api("/api/admin/stats"); if (!st) return;
+  $("#loginBox").style.display = "none"; $("#dash").style.display = "block"; $("#logout").style.display = "";
+  $("#kpis").innerHTML = [["Total donors", st.totalDonors], ["Available", st.availableDonors], ["Pending requests", st.pendingRequests], ["Fulfilled", st.fulfilledRequests], ["Donations", st.donations]]
+    .map(([k, v]) => `<div class="stat"><b>${v}</b><span>${k}</span></div>`).join("");
+  const g = st.donorsByGroup, max = Math.max(1, ...Object.values(g));
+  $("#bars").innerHTML = ["A+","A-","B+","B-","AB+","AB-","O+","O-"].map(k => `<div class="bar"><div style="height:${(g[k] || 0) / max * 110}px"></div>${k}<br>${g[k] || 0}</div>`).join("");
+  const rq = await api("/api/admin/requests") || [];
+  $("#reqs").innerHTML = "<tr><th>Patient</th><th>Group</th><th>Units</th><th>Hospital</th><th>City</th><th>Contact</th><th>Status</th><th>Actions</th></tr>" +
+    rq.map(r => `<tr><td>${esc(r.patientName)}</td><td><b>${esc(r.bloodGroup)}</b></td><td>${r.units}</td><td>${esc(r.hospital)}</td><td>${esc(r.city)}</td><td>${esc(r.contact)}</td>
+    <td><span class="tag ${r.status}">${r.status}</span></td><td style="white-space:nowrap">
+    <button class="btn sm" onclick="matches(${r.id},'${esc(r.bloodGroup)}','${esc(r.city)}')">Find donors</button>
+    <button class="btn sm ok" onclick="setStatus(${r.id},'FULFILLED')">✓</button> <button class="btn sm gray" onclick="setStatus(${r.id},'CANCELLED')">✕</button></td></tr>`).join("");
+  DONORS = await api("/api/admin/donors") || []; renderDonors();
+}
+function renderDonors() {
+  const q = $("#q").value.toLowerCase();
+  $("#donors").innerHTML = "<tr><th>Name</th><th>Group</th><th>City</th><th>Phone</th><th>Age</th><th>Last donated</th><th>Available</th><th></th></tr>" +
+    DONORS.filter(d => [d.name, d.city, d.bloodGroup].join(" ").toLowerCase().includes(q)).map(d =>
+    `<tr><td>${esc(d.name)}</td><td><b>${esc(d.bloodGroup)}</b></td><td>${esc(d.city)}</td><td>${esc(d.phone)}</td><td>${d.age}</td><td>${d.lastDonationDate || "—"}</td>
+    <td><span class="tag ${d.available ? "FULFILLED" : "CANCELLED"}">${d.available ? "Yes" : "No"}</span></td><td><button class="btn sm gray" onclick="delDonor(${d.id})">Delete</button></td></tr>`).join("");
+}
+$("#q").oninput = renderDonors;
+async function setStatus(id, s) { if (await api(`/api/admin/requests/${id}/status?status=${s}`, "PUT")) { toast("Status updated"); load(); } }
+async function delDonor(id) { if (confirm("Delete this donor?") && await api(`/api/admin/donors/${id}`, "DELETE") !== null) { toast("Donor deleted"); load(); } }
+async function matches(id, bg, city) {
+  const list = await api(`/api/admin/requests/${id}/matches`) || [];
+  $("#mTitle").textContent = `Eligible ${bg} donors in ${city}`;
+  $("#mBody").innerHTML = list.length ? list.map(d => `<div class="rcard"><div class="bg">${esc(d.bloodGroup)}</div><div style="flex:1"><b>${esc(d.name)}</b><small>📞 ${esc(d.phone)} · ${esc(d.city)}</small></div>
+    <button class="btn sm ok" onclick="donated(${id},${d.id})">Mark donated</button></div>`).join("") : '<div class="empty">No eligible donors available for this request.</div>';
+  modal.classList.add("show");
+}
+async function donated(rid, did) { if (await api(`/api/admin/requests/${rid}/donations?donorId=${did}`, "POST")) { toast("Donation recorded"); modal.classList.remove("show"); load(); } }
+if (T) load();
+</script></body></html>

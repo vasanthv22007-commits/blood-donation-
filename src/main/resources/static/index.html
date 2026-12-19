@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LifeLink – Blood Donation Management System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<nav><div class="wrap"><a class="logo" href="#"><i><b>+</b></i>LifeLink</a>
+<ul><li><a href="#find">Find Donors</a></li><li><a href="#request">Emergency</a></li><li><a href="#donate">Donate</a></li></ul>
+<a class="btn sm ghost" href="admin.html">Admin Login</a></div></nav>
+
+<header class="hero"><div class="wrap">
+<div><span class="pill">🩸 Every 2 seconds someone needs blood</span>
+<h1>Give blood.<br><span>Save lives.</span></h1>
+<p>Register as a donor, find matching donors by blood group and city, or raise an emergency request — all in one place.</p>
+<div class="btns"><a class="btn" href="#donate">Become a Donor</a><a class="btn ghost" href="#request">Request Blood</a></div></div>
+<div class="stats">
+<div class="stat"><b data-k="donors">0</b><span>Registered donors</span></div>
+<div class="stat"><b data-k="available">0</b><span>Available now</span></div>
+<div class="stat"><b data-k="activeRequests">0</b><span>Active requests</span></div>
+<div class="stat"><b data-k="donations">0</b><span>Donations made</span></div></div>
+</div></header>
+
+<section class="block" id="find"><div class="wrap"><h2>Find a donor</h2><p class="sub">Only available donors who are eligible (90+ days since last donation) are shown.</p>
+<div class="panel"><form id="searchForm"><label class="l">Blood group</label><div class="chips any" data-name="bloodGroup"></div>
+<div style="display:flex;gap:12px;margin-top:16px;flex-wrap:wrap"><input name="city" placeholder="City (optional)" style="flex:1;min-width:200px"><button class="btn">🔍 Search</button></div></form></div>
+<div class="cards" id="results"></div></div></section>
+
+<section class="block" id="request" style="background:#fff"><div class="wrap"><h2>Emergency blood request</h2><p class="sub">Matching donors are identified automatically and the admin team coordinates the donation.</p>
+<div class="grid2"><div class="panel"><form class="f" id="reqForm">
+<div class="full"><label class="l">Blood group needed</label><div class="chips" data-name="bloodGroup"></div></div>
+<div><label class="l">Patient name</label><input name="patientName" required></div>
+<div><label class="l">Units needed</label><input name="units" type="number" min="1" max="10" required></div>
+<div><label class="l">Hospital</label><input name="hospital" required></div>
+<div><label class="l">City</label><input name="city" required></div>
+<div class="full"><label class="l">Contact number</label><input name="contact" pattern="\d{10}" title="10 digits" required></div>
+<button class="btn full">🚨 Submit Emergency Request</button></form></div>
+<div><h3 style="margin-bottom:12px"><span class="dot"></span>Active requests</h3><div id="active"></div></div></div></div></section>
+
+<section class="block" id="donate"><div class="wrap"><h2>Become a donor</h2><p class="sub">It takes a minute and can save up to three lives.</p>
+<div class="grid2"><div class="panel"><form class="f" id="donorForm">
+<div class="full"><label class="l">Blood group</label><div class="chips" data-name="bloodGroup"></div></div>
+<div><label class="l">Full name</label><input name="name" required></div>
+<div><label class="l">Age (18–65)</label><input name="age" type="number" min="18" max="65" required></div>
+<div><label class="l">Phone</label><input name="phone" pattern="\d{10}" title="10 digits" required></div>
+<div><label class="l">City</label><input name="city" required></div>
+<div class="full"><label class="l">Last donation date (optional)</label><input name="lastDonationDate" type="date"></div>
+<button class="btn full">❤️ Register as Donor</button></form></div>
+<div class="panel"><h3>Update my availability</h3><p class="sub">Travelling or unwell? Switch yourself off the list.</p>
+<form class="f" id="availForm"><div class="full"><input name="phone" placeholder="Registered phone" pattern="\d{10}" required></div>
+<div class="full"><select name="available"><option value="true">I'm available</option><option value="false">Not available</option></select></div>
+<button class="btn full gray">Update</button></form></div></div></div></section>
+<footer>© 2026 LifeLink · Blood Donation Management System · Java Spring Boot + MySQL</footer>
+<div id="toasts"></div>
+<script src="app.js"></script></body></html>
